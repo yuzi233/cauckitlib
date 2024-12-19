@@ -1,0 +1,43 @@
+{
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "C/C++: g++.exe 生成活动文件",
+            "command": "S:/programs/PainterEngine_make/assets/mingw/bin/gcc.exe",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "S:/programs/c/CacuKit/CacuKit.c",
+                "${file}",
+                "-IS:/programs/c/CacuKit/Inc",
+                "-IS:/programs/SDL2-2.30.4/x86_64-w64-mingw32/include/SDL2",
+                "-IS:/programs/SDL2_ttf-2.22.0/x86_64-w64-mingw32/include/SDL2",
+                "-LS:/programs/SDL2-2.30.4/x86_64-w64-mingw32/lib",
+                "-IS:/programs/c/myCaculatorEmulator/includes/",
+                "-LS:/programs/SDL2_ttf-2.22.0/x86_64-w64-mingw32/lib",
+                "-lmingw32",
+            
+                "-lSDL2main",
+                "-lSDL2",
+                "-lSDL2_ttf",
+                
+                
+                "-o",
+                "${fileDirname}\\${fileBasenameNoExtension}.exe",
+                ""
+            ],
+            "options": {
+                "cwd": "S:/programs/PainterEngine_make/assets/mingw/bin"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "调试器生成的任务。"
+        }
+    ],
+    "version": "2.0.0"
+}
