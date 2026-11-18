@@ -39,14 +39,14 @@ enum BlockType{
 
 
 
-#ifdef _COMPLEX_H_
+#ifdef _C_COMPLEX_ENABLE_
 typedef struct {
     double _Complex num;
     char op;             //operation,操作符号。
     enum BlockType type;
 } CacuBlock;
 #endif
-#ifndef _COMPLEX_H_
+#ifndef _C_COMPLEX_ENABLE_
 typedef struct {
     double  num;
     double imag;        //image part 虚数部分
@@ -58,7 +58,7 @@ typedef struct {
 
 
 int CacuErr=0;
-
+#define NO_ERROR			0x00
 #define UNKNOW_CHAR			0x01
 #define CANNOT_DIVE_ZERO	0x02
 #define PARENTHESES_ERROR	0x04
@@ -77,7 +77,7 @@ int CacuErr=0;
  * 5: run error             运行错误        0x10
  * 6:                                       
  * 7: 
- * 8: unknow error          未知错误        0x
+ * 8: unknow error          未知错误        0x20
  */
 
 int ExprIndex=-1;
@@ -158,7 +158,7 @@ bool IsNumUnit(char BeTestedChar,int TestedCharIndex){
 CacuBlock Expr2Block(void){
     CacuBlock ReturnBlock={
         .num=0.0,
-        #ifndef _COMPLEX_H_
+        #ifndef _C_COMPLEX_ENABLE_
         .imag=0.0,
         #endif
         .op=' ',
@@ -185,18 +185,18 @@ CacuBlock Expr2Block(void){
         {
         case 'i'://虚数单位处理
                 if(ReturnBlock.num==0.0){
-                        #ifdef _COMPLEX_H_
+                        #ifdef _C_COMPLEX_ENABLE_
                     ReturnBlock.num=I;
                         #endif
-                        #ifndef _COMPLEX_H_
+                        #ifndef _C_COMPLEX_ENABLE_
                         ReturnBlock.imag=1.0;
                         #endif
                     }
                 else{
-                        #ifdef _COMPLEX_H_
+                        #ifdef _C_COMPLEX_ENABLE_
                     ReturnBlock.num*=I;
                         #endif
-                        #ifndef _COMPLEX_H_
+                        #ifndef _C_COMPLEX_ENABLE_
                         ReturnBlock.imag=ReturnBlock.num;
                         ReturnBlock.num=ReturnBlock.imag;
                         #endif
@@ -247,19 +247,19 @@ CacuBlock Expr2Block(void){
 				case 's':
 					if (CacuExpr[ExprIndex + 1] == 'i' && CacuExpr[ExprIndex + 2] == 'n') {
 						if (ExprIndex == 0)
-                                #ifdef _COMPLEX_H_
+                                #ifdef _C_COMPLEX_ENABLE_
 							ReturnBlock.num = 1.0;
                                 #endif
-                                #ifndef _COMPLEX_H_
+                                #ifndef _C_COMPLEX_ENABLE_
                                 ReturnBlock.num=1.0;
                                 #endif
 
 						else
 						if (!IsNumber(CacuExpr[ExprIndex - 1], ExprIndex - 1))
-							#ifdef _COMPLEX_H_
+							#ifdef _C_COMPLEX_ENABLE_
 							ReturnBlock.num = 1.0+I*cimag(ReturnBlock.num);
                             #endif
-                            #ifndef _COMPLEX_H_
+                            #ifndef _C_COMPLEX_ENABLE_
                             ReturnBlock.num=1.0;
                             #endif
 
@@ -273,10 +273,10 @@ CacuBlock Expr2Block(void){
 
 				case 'c':
 					if (ExprIndex == 0)
-						        #ifdef _COMPLEX_H_
+						        #ifdef _C_COMPLEX_ENABLE_
 							ReturnBlock.num = 1.0+cimag(ReturnBlock.num);
                                 #endif
-                                #ifndef _COMPLEX_H_
+                                #ifndef _C_COMPLEX_ENABLE_
                                 ReturnBlock.num=1.0;
                                 #endif
 					if (CacuExpr[ExprIndex + 1] == 'o' && CacuExpr[ExprIndex + 2] == 's') {
@@ -284,10 +284,10 @@ CacuBlock Expr2Block(void){
 						ReturnBlock.type = FUNCTION;
 						ExprIndex = ExprIndex + 2;
 						if (!IsNumber(CacuExpr[ExprIndex - 1], ExprIndex - 1))
-							    #ifdef _COMPLEX_H_
+							    #ifdef _C_COMPLEX_ENABLE_
 							ReturnBlock.num = 1.0+cimag(ReturnBlock.num);
                                 #endif
-                                #ifndef _COMPLEX_H_
+                                #ifndef _C_COMPLEX_ENABLE_
                                 ReturnBlock.num=1.0;
                                 #endif
 						return ReturnBlock;
@@ -297,10 +297,10 @@ CacuBlock Expr2Block(void){
 
 				case 't':
 					if (ExprIndex == 0)
-						        #ifdef _COMPLEX_H_
+						        #ifdef _C_COMPLEX_ENABLE_
 					        ReturnBlock.num = 1.0+cimag(ReturnBlock.num);
                                 #endif
-                                #ifndef _COMPLEX_H_
+                                #ifndef _C_COMPLEX_ENABLE_
                                 ReturnBlock.num=1.0;
                                 #endif
 					if (CacuExpr[ExprIndex + 1] == 'a' && CacuExpr[ExprIndex + 2] == 'n') {
@@ -308,10 +308,10 @@ CacuBlock Expr2Block(void){
 						ReturnBlock.type = FUNCTION;
 						ExprIndex = ExprIndex + 2;
 						if (!IsNumber(CacuExpr[ExprIndex - 1], ExprIndex - 1))
-							    #ifdef _COMPLEX_H_
+							    #ifdef _C_COMPLEX_ENABLE_
 							ReturnBlock.num = 1.0+cimag(ReturnBlock.num);
                                 #endif
-                                #ifndef _COMPLEX_H_
+                                #ifndef _C_COMPLEX_ENABLE_
                                 ReturnBlock.num=1.0;
                                 #endif
 						return ReturnBlock;
@@ -330,7 +330,7 @@ CacuBlock Expr2Block(void){
 }
 
 
-#ifdef _COMPLEX_H_
+#ifdef _C_COMPLEX_ENABLE_
 /**CacuIt
  *函数作用:具体实现数值的运算,左边为被操作数,用指针;右边为操作数,不用指针 
  * 
@@ -387,7 +387,7 @@ void CacuIt( CacuBlock *victim, CacuBlock injurer) {
 }
 #endif
 
-#ifndef _COMPLEX_H_
+#ifndef _C_COMPLEX_ENABLE_
 /**CacuIt
  *函数作用:具体实现数值的运算,左边为被操作数,用指针;右边为操作数,不用指针 
  * 
@@ -466,7 +466,7 @@ void CacuTo(int postion) {
 	}
 }
 
-#ifdef _COMPLEX_H_
+#ifdef _C_COMPLEX_ENABLE_
 /**Caculate()
  * 函数功能:将load的expr自动计算,返回是否有错误.
  */
@@ -522,7 +522,7 @@ int Calculate(double _Complex* result){
 
 
 
-#ifndef _COMPLEX_H_
+#ifndef _C_COMPLEX_ENABLE_
 /**Caculate()
  * 函数功能:将load的expr自动计算,返回是否有错误.
  */
@@ -575,7 +575,7 @@ int Calculate(double* result,double* image_result){
     }
 }
 #endif
-#ifndef _COMPLEX_H_
+#ifndef _C_COMPLEX_ENABLE_
 
 
 #endif
