@@ -67,6 +67,12 @@
     "ctype.h": "c",
     "crtdefs.h": "c",
     "complex": "c",
-    "math.h": "c"
+    "math.h": "c",
+    "array": "c",
+    "istream": "c",
+    "ostream": "c",
+    "tuple": "c",
+    "type_traits": "c",
+    "utility": "c"
   }
 }
