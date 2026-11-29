@@ -91,8 +91,8 @@ int main(void) {
 
 ### 整理
 
-- [ ] 统一命名：文档写 `Caculate`，代码是 `Calculate`；文件名 `CacuKit.c` 与 `Cacukit.h` 大小写不一致
-- [ ] 把错误宏定义（`NO_ERROR` 等）移到头文件，使用者才能直接使用
-- [ ] 合并 `README.txt` 和 `介绍.md`，以本文件为准
+- [x] 统一命名：`load_expr` / `calculate`，文件统一为 `cacukit.c` 与 `cacukit.h`
+- [x] 把错误宏定义移到头文件（`ERR_*`），使用者可以直接用
+- [x] `README.txt` 已删除，以本文件为准；`介绍.md` 保留
 - [ ] 添加测试用例（基础运算、优先级、复数、错误情况）
 - [ ] 在 PC 和单片机上分别验证
