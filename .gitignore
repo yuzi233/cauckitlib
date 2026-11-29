@@ -1,3 +1,5 @@
 main*
 .vscode
 anim
+test_cacukit
+*.o

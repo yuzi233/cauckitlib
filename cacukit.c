@@ -20,6 +20,7 @@ uint32_t  g_blocks_index;
  *   - whether an odd number of unary minus signs precede the group
  *   - which function (sin/cos/tan) is attached to the group */
 uint32_t g_paren[CACU_PAREN_MAX];
+uint32_t g_paren_pos[CACU_PAREN_MAX];     /* offset of the '(' itself */
 bool     g_paren_neg[CACU_PAREN_MAX];
 uint8_t  g_paren_op[CACU_PAREN_MAX];
 uint32_t g_paren_top;
@@ -243,10 +244,13 @@ static uint8_t push_block(CacuBlock blk){
     return ERR_NONE;
 }
 
-/* Handle ')': fold this group (g_blocks[start..top] plus the current value)
- * into a single value, then apply the group's unary minus and function.
- * Inside the group priorities were already honoured, so folding left to
- * right is correct. */
+/* Handle ')': fold this group into a single value, then apply the group's
+ * unary minus and function.
+ *
+ * Inside the group push_block only folded operators that bind at least as
+ * tightly as the newcomer, so the remaining blocks have strictly ascending
+ * priorities, e.g. "4+8*6" leaves [4 '+'] [8 '*']. They must therefore be
+ * folded from the right: value = 8*6, then 4+value. */
 static uint8_t close_paren(double *re,double *im){
     uint32_t start;
     uint32_t i;
@@ -263,19 +267,21 @@ static uint8_t close_paren(double *re,double *im){
     neg=g_paren_neg[g_paren_top];
     op=g_paren_op[g_paren_top];
 
-    if(g_blocks_index>start){   /* "(3)" holds only the current value, no fold */
-        vre=g_blocks[start].num_real;
-        vim=g_blocks[start].num_imag;
+    if(g_blocks_index>start){   /* "(3)" holds only the value, nothing to fold */
+        vre=*re;
+        vim=*im;
 
-        for(i=start+1;i<g_blocks_index;i++){
-            err=apply_op(g_blocks[i-1].operation,&vre,&vim,
-                         g_blocks[i].num_real,g_blocks[i].num_imag);
+        for(i=g_blocks_index;i>start;i--){
+            CacuBlock *b=&g_blocks[i-1];
+            double lr=b->num_real;      /* the block's value is the left operand */
+            double li=b->num_imag;
+
+            err=apply_op(b->operation,&lr,&li,vre,vim);
             if(err)
                 return err;
+            vre=lr;
+            vim=li;
         }
-        err=apply_op(g_blocks[g_blocks_index-1].operation,&vre,&vim,*re,*im);
-        if(err)
-            return err;
 
         g_blocks_index=start;
         *re=vre;
@@ -338,8 +344,16 @@ static uint8_t parse_number(double *re,double *im){
         g_expr_index++;
     }
 
-    if(!has_digit)                          /* "." or "()" carry no number */
-        return ERR_NUMBER;
+    if(!has_digit){
+        char c=g_expr[g_expr_index];
+
+        /* A letter that is neither a unit nor a known function is a typo
+         * ("abc", "sine"), not a malformed number. A lone unit such as "i"
+         * is a malformed number: a unit needs a value in front of it. */
+        if((c>='a' && c<='z') || (c>='A' && c<='Z'))
+            return is_uint_char(c) ? ERR_NUMBER : ERR_CHAR;
+        return ERR_NUMBER;                  /* "", "()" and the like */
+    }
 
     /* unit */
     char unit=g_expr[g_expr_index];
@@ -383,16 +397,24 @@ uint8_t pop_CacuBlock(CacuBlock *block){
     block->priority=0;
     block->num_real=0.0;
     block->num_imag=0.0;
+    block->pos=(uint32_t)g_expr_index;
 
     /* ---- 0. '(' , a unary minus glued to a group, and function names ---- */
     for(;;){
         char c=g_expr[g_expr_index];
 
-        if(c=='-' && (g_expr[g_expr_index+1]=='('
-                      || is_function(&g_expr[g_expr_index+1])!=CACU_OP_NONE)){
-            neg=!neg;                   /* sign of "-sin(...)" or "-(...)" */
-            g_expr_index++;
-            continue;
+        if(c=='-'){
+            uint32_t look=g_expr_index;
+
+            while(g_expr[look]=='-')    /* "--(1+2)", "---sin(30o)" */
+                look++;
+            if(g_expr[look]=='(' || is_function(&g_expr[look])!=CACU_OP_NONE){
+                if((look-g_expr_index)&1u)      /* an odd count flips the sign */
+                    neg=!neg;
+                g_expr_index=look;
+                continue;
+            }
+            break;      /* otherwise it is the sign of the number itself */
         }
 
         if(pending_op==CACU_OP_NONE){
@@ -410,6 +432,7 @@ uint8_t pop_CacuBlock(CacuBlock *block){
             if(g_paren_top>=CACU_PAREN_MAX)
                 return ERR_PAREN;
             g_paren[g_paren_top]=g_blocks_index;    /* where this group starts */
+            g_paren_pos[g_paren_top]=g_expr_index;  /* the '(' itself */
             g_paren_neg[g_paren_top]=neg;
             g_paren_op[g_paren_top]=pending_op;
             g_paren_top++;
@@ -423,6 +446,7 @@ uint8_t pop_CacuBlock(CacuBlock *block){
     }
 
     /* ---- 1~3. number[unit] ---- */
+    block->pos=(uint32_t)g_expr_index;
     err=parse_number(&block->num_real,&block->num_imag);
     if(err)
         return err;
@@ -431,6 +455,7 @@ uint8_t pop_CacuBlock(CacuBlock *block){
     while(g_expr[g_expr_index]==')'){
         if(g_paren_top==0)              /* stray ')': report it where it stands */
             return ERR_PAREN;
+        block->pos=g_paren_pos[g_paren_top-1];  /* the value starts at '(' */
         g_expr_index++;
         err=close_paren(&block->num_real,&block->num_imag);
         if(err)
@@ -487,29 +512,20 @@ uint8_t calculate(double *result_re,double *result_im){
         *result_im=0.0;
 
     for(;;){
-        uint32_t start=g_expr_index;
-
         err=pop_CacuBlock(&block);
         if(err){
             pos=g_expr_index;       /* the parser stopped at the offending char */
             goto fail;
         }
 
-        if(block.operation==CACU_OP_END){
-            /* '=' has the lowest priority, so pushing it folds the whole stack */
-            err=push_block(block);
-            if(err){
-                pos=start;          /* report where the failing block started */
-                goto fail;
-            }
-            break;
-        }
-
+        /* '=' has the lowest priority, so pushing it folds the whole stack */
         err=push_block(block);
         if(err){
-            pos=start;
+            pos=block.pos;          /* where the offending value starts */
             goto fail;
         }
+        if(block.operation==CACU_OP_END)
+            break;
     }
 
     if(g_paren_top!=0){         /* a group is still open at '=' */

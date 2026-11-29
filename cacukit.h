@@ -43,10 +43,12 @@ typedef enum {
 } CacuOp;
 
 typedef struct {
-    uint8_t operation;  /* CacuOp */
-    int8_t  priority;   /* CACU_PRIO_* */
-    double  num_real;
-    double  num_imag;
+    uint8_t  operation;  /* CacuOp */
+    int8_t   priority;   /* CACU_PRIO_* */
+    double   num_real;
+    double   num_imag;
+    uint32_t pos;        /* offset in the expression where this value starts;
+                            for a parenthesised group it is the '(' offset */
 } CacuBlock;
 
 /* Copy expr into the internal buffer and reset all parser state.
